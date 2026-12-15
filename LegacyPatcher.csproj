@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>12</LangVersion>
+    <Nullable>enable</Nullable>
+    <!-- ADOFAI 1.8.0's DLLs: the Celestine Client instance by default. Never copied or shipped. -->
+    <Game18Managed Condition="'$(Game18Managed)' == ''">$(HOME)/Library/Application Support/Steam/steamapps/common/A Dance of Fire and Ice/.celestine-instances/2044704847796267459/files/ADanceOfFireAndIce.app/Contents/Resources/Data/Managed/</Game18Managed>
+    <Celestine Condition="'$(Celestine)' == ''">$(MSBuildThisFileDirectory)../Celestine/</Celestine>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="Celestine.Core" HintPath="$(Celestine)src/Celestine.Core/bin/Debug/netstandard2.1/Celestine.Core.dll" Private="false" />
+    <Reference Include="0HarmonyX" HintPath="$(Celestine)dist/harmonyx/netstandard2.0/0HarmonyX.dll" Private="false" />
+    <Reference Include="Assembly-CSharp" HintPath="$(Game18Managed)Assembly-CSharp.dll" Private="false" />
+    <Reference Include="RDTools" HintPath="$(Game18Managed)RDTools.dll" Private="false" />
+    <Reference Include="UnityEngine" HintPath="$(Game18Managed)UnityEngine.dll" Private="false" />
+    <Reference Include="UnityEngine.CoreModule" HintPath="$(Game18Managed)UnityEngine.CoreModule.dll" Private="false" />
+    <Reference Include="UnityEngine.InputLegacyModule" HintPath="$(Game18Managed)UnityEngine.InputLegacyModule.dll" Private="false" />
+    <Reference Include="UnityEngine.AudioModule" HintPath="$(Game18Managed)UnityEngine.AudioModule.dll" Private="false" />
+  </ItemGroup>
+</Project>

@@ -16,5 +16,7 @@
     <Reference Include="UnityEngine.CoreModule" HintPath="$(Game18Managed)UnityEngine.CoreModule.dll" Private="false" />
     <Reference Include="UnityEngine.InputLegacyModule" HintPath="$(Game18Managed)UnityEngine.InputLegacyModule.dll" Private="false" />
     <Reference Include="UnityEngine.AudioModule" HintPath="$(Game18Managed)UnityEngine.AudioModule.dll" Private="false" />
+    <Reference Include="UnityEngine.IMGUIModule" HintPath="$(Game18Managed)UnityEngine.IMGUIModule.dll" Private="false" />
+    <Reference Include="UnityEngine.TextRenderingModule" HintPath="$(Game18Managed)UnityEngine.TextRenderingModule.dll" Private="false" />
   </ItemGroup>
 </Project>

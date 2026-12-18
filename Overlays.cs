@@ -65,15 +65,17 @@ public static class Overlays
     const int MaxTicks = 60;
     const float TickLife = 4f, Sensitivity = 0.2f;
     static readonly float[] TickPos = new float[MaxTicks], TickAt = new float[MaxTicks];
-    static int _next, _hits;
+    // Hits since the level (re)started, and how many were Perfect or Early/Late Perfect, for Accuracy: 1.8.0's own count
+    // also holds the tiles before the one play started from, as Perfects, so it reads over 100% there.
+    static int _next, _hits, _counted, _perfects;
     static double _xScore;
-    static float _hand;
+    static float _hand, _handShown; // the arrow's target, and where it is drawn as it eases there
 
     static void Reset()
     {
-        _hits = 0;
+        _hits = _counted = _perfects = 0;
         _xScore = 0;
-        _hand = 0;
+        _hand = _handShown = 0;
         for (int i = 0; i < MaxTicks; i++) TickAt[i] = -TickLife;
     }
 
@@ -86,6 +88,8 @@ public static class Overlays
             scrMisc.GetAdjustedAngleBoundary(HitMarginGeneral.Perfect, bpmTimesSpeed, conductorPitch),
             scrMisc.GetAdjustedAngleBoundary(HitMarginGeneral.Counted, bpmTimesSpeed, conductorPitch));
         _hits++;
+        if (__result is HitMargin.Perfect or HitMargin.EarlyPerfect or HitMargin.LatePerfect) _counted++;
+        if (__result == HitMargin.Perfect) _perfects++;
         _xScore += XWeight(__result);
         _hand = Mathf.Lerp(_hand, at, Sensitivity);
         TickPos[_next] = at;
@@ -113,6 +117,7 @@ public static class Overlays
             var s = LegacyPatcher.Settings;
             if (s == null || !(s.HitMeter || s.Accuracy) || !Shown()) return;
             var keep = GUI.color;
+            _handShown = Mathf.Lerp(_handShown, _hand, 1 - Mathf.Exp(-Time.unscaledDeltaTime * 10)); // eases in about 0.3 s
             if (s.HitMeter && s.MeterShape == MeterShape.Straight) DrawStraight();
             else if (s.HitMeter) DrawCurved();
             GUI.color = keep;
@@ -138,12 +143,15 @@ public static class Overlays
         {
             float half = Screen.height * 0.16f, cx = Screen.width / 2f, cy = Screen.height - Screen.height * 0.06f;
             float bar = half * 0.085f, w = Mathf.Max(2, half * 0.02f);
-            void Band(float from, float to, Color c) => Rect(new Rect(cx + from * half, cy - bar / 2, (to - from) * half, bar), c);
-            float[] edges = { -1, -SalmonTo, -YellowTo, -GreenTo, GreenTo, YellowTo, SalmonTo, 1 };
-            for (int i = 0; i < edges.Length - 1; i++) Band(edges[i], edges[i + 1], BandAt((edges[i] + edges[i + 1]) / 2));
+            // Widest first, each over the last, so no gap shows between bands at fractional pixel edges.
+            void Band(float to, Color c) => Rect(new Rect(cx - to * half, cy - bar / 2, 2 * to * half, bar), c);
+            Band(1, Red);
+            Band(SalmonTo, Salmon);
+            Band(YellowTo, Yellow);
+            Band(GreenTo, Green);
             float top = cy - bar / 2 - half * 0.04f, tall = half * 0.1f;
             Ticks((t, c) => Rect(new Rect(cx + t * half - w / 2, top - tall, w, tall), c));
-            Chevron(cx + _hand * half, cy + bar / 2 + half * 0.055f, 0, half * 0.065f, w);
+            Chevron(cx + _handShown * half, cy + bar / 2 + half * 0.055f, 0, half * 0.065f, w);
         }
 
         // 3.4.0's curved meter: the bands as a thin ring over ±60°, ticks outside it, the average as a chevron inside.
@@ -153,8 +161,8 @@ public static class Overlays
             float r = Screen.height * 0.12f, cx = Screen.width / 2f, cy = Screen.height - Screen.height * 0.03f, w = Mathf.Max(2, r * 0.02f);
             Rect(new Rect(cx - r, cy - r, 2 * r, r), Color.white, _arc);
             Ticks((t, c) => Line(cx, cy, t * 60, r * 1.03f, r * 1.13f, w, c));
-            float a = _hand * 60 * Mathf.Deg2Rad;
-            Chevron(cx + Mathf.Sin(a) * r * 0.8f, cy - Mathf.Cos(a) * r * 0.8f, _hand * 60, r * 0.065f, w);
+            float a = _handShown * 60 * Mathf.Deg2Rad;
+            Chevron(cx + Mathf.Sin(a) * r * 0.8f, cy - Mathf.Cos(a) * r * 0.8f, _handShown * 60, r * 0.065f, w);
         }
 
         static void Rect(Rect rect, Color c, Texture? tex = null)
@@ -211,11 +219,11 @@ public static class Overlays
 
         void DrawAccuracy()
         {
-            var mm = scrController.instance.mistakesManager;
             float size = Screen.height * 0.028f;
             _text ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.UpperRight, richText = false };
             _text.fontSize = Mathf.RoundToInt(size);
-            string acc = mm == null || _hits == 0 ? "100.00%" : $"{mm.percentAcc * 100:F2}%";
+            // 1.8.0's formula (Perfect and Early/Late Perfect out of all hits, plus 0.01% a Perfect) over the hits played.
+            string acc = _hits == 0 ? "100.00%" : $"{((double)_counted / _hits + _perfects * 0.0001) * 100:F2}%";
             string x = _hits == 0 ? "100.00%" : $"{_xScore * 100 / _hits:F2}%";
             string text = $"Accuracy  {acc}\nX-Accuracy  {x}";
             var rect = new Rect(0, size * 0.8f, Screen.width - size * 0.8f, size * 3);

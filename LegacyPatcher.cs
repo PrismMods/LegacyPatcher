@@ -44,7 +44,7 @@ public class LegacyPatcher : Mod
     }
 
     public override void OnEnable() { _on = true; Patch(); }
-    public override void OnDisable() => _on = false; // Celestine unpatches
+    public override void OnDisable() { _on = false; Overlays.Remove(); } // Celestine unpatches
 
     public override void OnSettingsChanged()
     {

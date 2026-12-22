@@ -26,6 +26,12 @@ public static class Overlays
 
     static View? _view;
 
+    internal static void Remove()
+    {
+        if (_view != null) UnityEngine.Object.Destroy(_view.gameObject);
+        _view = null;
+    }
+
     /// <summary>3.4.0's X-Accuracy weight for a judgement: Perfect 1, Early/Late Perfect 0.75, Very Early/Late 0.4, Too Early/Late 0.2.</summary>
     public static double XWeight(HitMargin m) => m switch
     {
@@ -110,6 +116,10 @@ public static class Overlays
     {
         Texture2D? _arc;
         GUIStyle? _text;
+        string _shown = "";
+        int _shownHits = -1;
+
+        void Awake() => useGUILayout = false; // no controls: only Repaint draws
 
         void OnGUI()
         {
@@ -185,7 +195,7 @@ public static class Overlays
         {
             var m = GUI.matrix;
             GUIUtility.RotateAroundPivot(degrees, new Vector2(x, y));
-            foreach (var side in new[] { -45f, 45f })
+            for (float side = -45f; side <= 45f; side += 90f)
             {
                 var m2 = GUI.matrix;
                 GUIUtility.RotateAroundPivot(side, new Vector2(x, y));
@@ -223,15 +233,19 @@ public static class Overlays
             _text ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.UpperRight, richText = false };
             _text.fontSize = Mathf.RoundToInt(size);
             // 1.8.0's formula (Perfect and Early/Late Perfect out of all hits, plus 0.01% a Perfect) over the hits played.
-            string acc = _hits == 0 ? "100.00%" : $"{((double)_counted / _hits + _perfects * 0.0001) * 100:F2}%";
-            string x = _hits == 0 ? "100.00%" : $"{_xScore * 100 / _hits:F2}%";
-            string text = $"Accuracy  {acc}\nX-Accuracy  {x}";
+            if (_shownHits != _hits)
+            {
+                string acc = _hits == 0 ? "100.00%" : $"{((double)_counted / _hits + _perfects * 0.0001) * 100:F2}%";
+                string x = _hits == 0 ? "100.00%" : $"{_xScore * 100 / _hits:F2}%";
+                _shown = $"Accuracy  {acc}\nX-Accuracy  {x}";
+                _shownHits = _hits;
+            }
             var rect = new Rect(0, size * 0.8f, Screen.width - size * 0.8f, size * 3);
             var keep = GUI.color;
             GUI.color = new Color(0, 0, 0, 0.6f);
-            GUI.Label(new Rect(rect.x + 1.5f, rect.y + 1.5f, rect.width, rect.height), text, _text);
+            GUI.Label(new Rect(rect.x + 1.5f, rect.y + 1.5f, rect.width, rect.height), _shown, _text);
             GUI.color = Color.white;
-            GUI.Label(rect, text, _text);
+            GUI.Label(rect, _shown, _text);
             GUI.color = keep;
         }
     }

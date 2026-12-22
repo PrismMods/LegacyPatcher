@@ -50,6 +50,7 @@ public static class AsyncInput
 
     static readonly AccessTools.FieldRef<scrPlanet, double> SnappedLastAngle = AccessTools.FieldRefAccess<scrPlanet, double>("snappedLastAngle");
     static readonly AccessTools.FieldRef<scrController, bool> BenchmarkMode = AccessTools.FieldRefAccess<scrController, bool>("benchmarkMode");
+    static readonly AccessTools.FieldRef<scrController, scrDpadInputChecker> DpadChecker = AccessTools.FieldRefAccess<scrController, scrDpadInputChecker>("dpadInputChecker");
     static readonly List<long> _presses = new();
 
     /// <summary>3.4.0's hit keys instead of 1.8.0's (<see cref="Settings.MoreHitKeys"/>).</summary>
@@ -111,12 +112,13 @@ public static class AsyncInput
 
     // The game's own count (at most one, outside "XO"), without the keyboard: those presses are hit above. Unless the
     // event tap stopped: then the keyboard is the game's again.
-    static void OnlyButtons(ref int __result)
+    static void OnlyButtons(scrController __instance, ref int __result)
     {
         if (!Tap.Ok) return;
         int n = 0;
         for (var k = KeyCode.Mouse0; k <= KeyCode.Joystick8Button19; k++)
             if (Input.GetKeyDown(k)) n++;
+        if (DpadChecker(__instance) is { } pad && pad.anyDirDown) n++;
         __result = Math.Min(n, __result);
     }
 

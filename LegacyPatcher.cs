@@ -181,6 +181,8 @@ public static class SmoothClock
 
     static void DspTimePostfix(ref double __result)
     {
+        // Paused, the game's clock stands still: running on would judge the first hits after it up to 50 ms late.
+        if (AudioListener.pause) { _has = _fresh = false; return; }
         if (_fresh)
         {
             _fresh = false;
